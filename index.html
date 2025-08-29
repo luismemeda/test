@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>老婆七夕快乐</title>
+  <style>
+    :root{
+      --bg1:#0f1029; /* 深夜蓝 */
+      --bg2:#1e1245; /* 浅紫蓝 */
+      --pink:#ff3b8d;
+      --pink2:#ff7ab6;
+      --text:#ffe6f3;
+      --glow:#ffb6d9;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; overflow:hidden; height:100vh;
+      background: radial-gradient(1200px 800px at 70% 20%, rgba(255,59,141,.15), transparent 60%),
+                  radial-gradient(800px 600px at 20% 80%, rgba(255,122,182,.15), transparent 60%),
+                  linear-gradient(135deg, var(--bg1), var(--bg2));
+      display:grid; place-items:center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, "Noto Color Emoji", "Apple Color Emoji", sans-serif;
+      cursor: pointer;
+    }
+
+    /* 初始心形（CSS绘制） */
+    .hero-heart{
+      position: relative; width: 140px; height: 140px; transform: rotate(-45deg);
+      animation: pulse 1.6s ease-in-out infinite;
+      filter: drop-shadow(0 8px 20px rgba(255,59,141,.45));
+    }
+    .hero-heart, .hero-heart::before, .hero-heart::after{
+      background: radial-gradient(circle at 30% 30%, var(--pink2), var(--pink) 60%);
+      border-radius: 20px;
+    }
+    .hero-heart::before, .hero-heart::after{
+      content:""; position:absolute; width:140px; height:140px;
+    }
+    .hero-heart::before{ top:-70px; left:0; border-radius:50% }
+    .hero-heart::after{ left:70px; top:0; border-radius:50% }
+    @keyframes pulse{
+      0%,100%{ transform: rotate(-45deg) scale(1)}
+      50%{ transform: rotate(-45deg) scale(1.08)}
+    }
+
+    /* 祝福文字 */
+    .message{
+      position: fixed; inset: 0; display:flex; align-items:center; justify-content:center;
+      pointer-events:none; opacity:0; transition: opacity .8s ease .2s;
+      text-align:center; padding:24px;
+    }
+    .message h1{
+      margin:0; font-size: clamp(28px, 6vw, 64px); line-height:1.15; letter-spacing: .02em;
+      color: var(--text);
+      text-shadow: 0 0 14px rgba(255, 182, 217, .3), 0 0 30px rgba(255, 59, 141, .2);
+      position: relative;
+    }
+    .message h1::after{
+      content:""; position:absolute; left:0; right:0; bottom:-10px; height:2px;
+      background: linear-gradient(90deg, transparent, var(--glow), transparent);
+      filter: blur(0.5px);
+    }
+
+    /* 粒子容器 */
+    #hearts{
+      position:fixed; inset:0; overflow:hidden; pointer-events:none;
+    }
+
+    .flying-heart{
+      position:absolute; width: 18px; height: 18px; transform: rotate(-45deg);
+      background: radial-gradient(circle at 30% 30%, var(--pink2), var(--pink) 60%);
+      border-radius: 4px;
+      opacity:0; will-change: transform, opacity;
+      filter: drop-shadow(0 4px 10px rgba(255,59,141,.35));
+      animation: floatUp linear forwards;
+    }
+    .flying-heart::before, .flying-heart::after{
+      content:""; position:absolute; width:18px; height:18px; background: inherit;
+      border-radius: 50%;
+    }
+    .flying-heart::before{ top:-9px; left:0 }
+    .flying-heart::after{ top:0; left:9px }
+
+    @keyframes floatUp{
+      0%{ transform: translateY(0) rotate(-45deg) scale(0.8); opacity:0 }
+      10%{ opacity:1 }
+      90%{ opacity:1 }
+      100%{ transform: translateY(-120vh) rotate(-45deg) scale(1.05); opacity:0 }
+    }
+
+    .hidden{ display:none }
+    .show{ opacity:1 }
+
+    /* 小提示 */
+    .tap-tip{
+      position: fixed; bottom: 28px; left:50%; transform: translateX(-50%);
+      color:#ffffffb0; font-size: 14px; letter-spacing:.06em;
+      background: rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08);
+      padding: 8px 12px; border-radius: 999px; backdrop-filter: blur(6px);
+      animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float{ 0%,100%{ transform: translate(-50%,0)} 50%{ transform: translate(-50%,-6px)} }
+  </style>
+</head>
+<body>
+  <div id="center">
+    <div class="hero-heart" aria-label="heart" role="img"></div>
+  </div>
+
+  <div id="hearts" aria-hidden="true"></div>
+
+  <div class="message" id="msg" aria-live="polite" aria-atomic="true">
+    <h1>老婆七夕快乐</h1>
+  </div>
+
+  <div class="tap-tip" id="tip">点击屏幕任意位置 ✨</div>
+
+  <script>
+    const heartsContainer = document.getElementById('hearts');
+    const msg = document.getElementById('msg');
+    const center = document.getElementById('center');
+    const tip = document.getElementById('tip');
+
+    let activated = false;
+
+    function rand(min, max){ return Math.random() * (max - min) + min }
+
+    function createHeartParticle(xRatio){
+      const span = document.createElement('span');
+      span.className = 'flying-heart';
+
+      const size = rand(10, 26); // px
+      span.style.width = size + 'px';
+      span.style.height = size + 'px';
+
+      const left = xRatio !== undefined ? xRatio * 100 : rand(0, 100);
+      span.style.left = left + 'vw';
+      span.style.bottom = '-20px';
+
+      const duration = rand(4.2, 8.5); // s
+      const delay = rand(0, 2.0); // s
+      span.style.animationDuration = duration + 's';
+      span.style.animationDelay = delay + 's';
+
+      // 水平方向微摆动
+      const drift = rand(-30, 30);
+      span.animate([
+        { transform: `translate(0,0) rotate(-45deg) scale(${size/20})`, offset: 0 },
+        { transform: `translate(${drift/2}px,-40vh) rotate(-45deg) scale(${size/18})`, offset: 0.5 },
+        { transform: `translate(${drift}px,-120vh) rotate(-45deg) scale(${size/16})`, offset: 1 }
+      ], {
+        duration: (duration * 1000), delay: (delay * 1000), easing: 'linear', fill: 'both'
+      });
+
+      heartsContainer.appendChild(span);
+
+      // 自动清理
+      setTimeout(() => span.remove(), (duration + delay) * 1000 + 100);
+    }
+
+    function burstHearts(amount = 120){
+      const columns = 10; // 让分布更均匀
+      for(let i=0;i<amount;i++){
+        const col = i % columns;
+        const jitter = Math.random() * (1/columns);
+        const xRatio = col/columns + jitter;
+        createHeartParticle(xRatio);
+      }
+    }
+
+    function startShow(){
+      if(activated) return;
+      activated = true;
+      center.classList.add('hidden');
+      tip.classList.add('hidden');
+      msg.classList.add('show');
+      // 第一波
+      burstHearts(140);
+      // 持续小量飘心
+      const stream = setInterval(() => burstHearts(18), 1200);
+      // 60秒后自动减少频率，避免无止境创建元素
+      setTimeout(() => { clearInterval(stream); setInterval(() => burstHearts(12), 2200); }, 60000);
+    }
+
+    // 点击或按键触发
+    window.addEventListener('pointerdown', startShow, { once: true });
+    window.addEventListener('keydown', (e) => { if(!activated && (e.key === 'Enter' || e.key === ' ')) startShow(); }, { once: true });
+
+    // 预加载微小延迟，让初始心形更有呼吸感
+    setTimeout(() => { document.body.classList.add('ready'); }, 50);
+  </script>
+</body>
+</html>
